@@ -169,6 +169,11 @@
             border-width: 0;
         }
     </style>
+    <style>
+        .lang-switch { display: inline-flex; flex-shrink: 0; border: 1px solid #3b82f6; border-radius: 8px; overflow: hidden; background: #fff; }
+        .lang-switch button { padding: 6px 12px; font-size: 12px; font-weight: 700; border: 0; background: none; color: #1d4ed8; cursor: pointer; }
+        .lang-switch button[aria-pressed="true"] { background: #1d4ed8; color: #fff; }
+    </style>
 </head>
 <body class="text-slate-800 dark:text-slate-100 antialiased flex flex-col min-h-screen pb-24 md:pb-8">
 
@@ -177,7 +182,7 @@
 
     <!-- Apple Style Header -->
     <header class="sticky top-0 z-40 w-full glass-panel border-b border-slate-200/50 dark:border-slate-800/50 px-4 py-3 shadow-sm">
-        <div class="max-w-6xl mx-auto flex items-center justify-between">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
 
             <!-- App Title / Logo -->
             <button onclick="switchTab('alphabet')" class="flex items-center space-x-3 text-left group rounded-2xl focus-visible:ring-2" aria-label="DeutschABC Ana Sayfası">
@@ -206,6 +211,8 @@
                     <i data-lucide="flame" class="w-4 h-4 fill-orange-500 text-orange-500" aria-hidden="true"></i>
                     <span id="user-streak" aria-label="Günlük seri: 1 Gün">1 Gün</span>
                 </div>
+
+                <div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="tr">TR</button><button type="button" data-lang="de">DE</button></div>
 
                 <!-- Audio Speed Selector -->
                 <button id="speed-toggle-btn" onclick="toggleAudioSpeed()" class="hidden sm:flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-200/60 dark:bg-slate-800 border border-slate-300/50 dark:border-slate-700 text-xs font-semibold hover:bg-slate-300/50 dark:hover:bg-slate-700 transition" aria-label="Ses hızını değiştir. Şu anki hız: 1.0x">
@@ -481,6 +488,319 @@
     </nav>
 
     <script>
+        // --- Interface language ---
+        // The Turkish text on the page is the key. Text without an entry stays
+        // as it is, so German examples and the learner's own input never change.
+        const LANG_KEY = 'deutschabc_lang';
+        const BASE_LANG = 'tr';
+        const TRANSLATIONS = {
+            de: {
+                "DeutschABC - İnteraktif Almanca Alfabe & Telaffuz Rehberi": "DeutschABC: Das deutsche Alphabet mit Aussprache",
+                "DeutschABC Ana Sayfası": "DeutschABC Startseite",
+                "İnteraktif": "Interaktiv",
+                "Almanca Alfabe & Telaffuz Rehberi": "Alphabet & Aussprache",
+                "Toplam Tecrübe Puanı": "Erfahrungspunkte insgesamt",
+                "Günlük Seri": "Tage in Folge",
+                "Karanlık ve aydınlık tema arasında geçiş yap": "Zwischen hellem und dunklem Design wechseln",
+                "Ana Bölümler": "Hauptbereiche",
+                "Alfabe": "Alphabet",
+                "Ses Kuralları": "Regeln",
+                "Egzersizler": "Übungen",
+                "Başarılar": "Erfolge",
+                "Harf Filtreleme": "Buchstaben filtern",
+                "Tümü (30)": "Alle (30)",
+                "Temel Harfler (26)": "Grundbuchstaben (26)",
+                "Özel Harfler (Ä, Ö, Ü, ß)": "Sonderbuchstaben (Ä, Ö, Ü, ß)",
+                "Kartları seçerek ayrıntıları inceleyin": "Tippe auf eine Karte für mehr Infos",
+                "Almanca Harf Kartları": "Karten mit deutschen Buchstaben",
+                "Almanca Telaffuz ve Ses Kuralları": "Regeln für die deutsche Aussprache",
+                "Harf birleşimleri, ünlü uzunlukları ve kelime sonu ses değişimleri": "Buchstabenverbindungen, lange und kurze Vokale, Laute am Wortende",
+                "Egzersiz Türü Seçimi": "Übung auswählen",
+                "Harf Dinleme Testi": "Buchstaben hören",
+                "Harf adını dinle, harfi seç": "Name hören, Buchstaben wählen",
+                "Eksik Harfi Bul": "Fehlender Buchstabe",
+                "Kelimeyi tamamla": "Das Wort ergänzen",
+                "Eşleştirme": "Zuordnen",
+                "Harf ve Harf Adı": "Buchstabe und Name",
+                "Hafıza Kartları": "Memory",
+                "Harf ve örnek eşleştir": "Buchstabe und Beispiel",
+                "Tamamlandı": "geschafft",
+                "Alfabe Hakimiyeti": "Dein Fortschritt",
+                "30 Almanca harf/karakterden": "Von 30 deutschen Buchstaben hast du",
+                "tanesi öğrenildi olarak işaretlendi.": "als gelernt markiert.",
+                "İstatistiklerim": "Meine Statistik",
+                "Çözülen Soru:": "Gelöste Fragen:",
+                "Doğruluk Oranı:": "Richtig:",
+                "Seviye:": "Stufe:",
+                "Acemi (A1.1)": "Anfang (A1.1)",
+                "Çırak (A1.2)": "Fortgeschritten (A1.2)",
+                "Alfabe Ustası (A1.3)": "Alphabet Profi (A1.3)",
+                "İlerlemeyi Sıfırla": "Fortschritt zurücksetzen",
+                "Rozetler": "Abzeichen",
+                "Harf ayrıntısını kapat": "Fenster schließen",
+                "Harf Adı:": "Name:",
+                "Temel Harf": "Grundbuchstabe",
+                "Özel Harf / Karakter": "Sonderbuchstabe",
+                "Örnek Kelime": "Beispielwort",
+                "Kelimeyi dinle": "Wort anhören",
+                "Kelimeyi Dinle": "Wort anhören",
+                "Harf adını dinle": "Name anhören",
+                "Harf Adını Dinle": "Name anhören",
+                "Öğrendim Olarak İşaretle": "Als gelernt markieren",
+                "Öğrenildi ✓": "Gelernt ✓",
+                "Öğrenildi olarak işaretlendi": "Als gelernt markiert",
+                "Mobil Gezinme": "Navigation",
+                "Alfabe Sekmesi": "Bereich Alphabet",
+                "Kurallar Sekmesi": "Bereich Regeln",
+                "Egzersiz Sekmesi": "Bereich Übungen",
+                "Başarılar Sekmesi": "Bereich Erfolge",
+                "Kurallar": "Regeln",
+                "Egzersiz": "Üben",
+                "Kelime İçi Sesleri:": "Laute im Wort:",
+                "Örnek:": "Beispiel:",
+                "Tse": "Ce",
+                "İ (uzun i)": "I",
+                "Yot": "Jot",
+                "Fau": "Vau",
+                "Ve": "We",
+                "Iks": "Ix",
+                "Tset": "Zett",
+                "Uzun [aː] (Abend) veya kısa [a] (Apfel)": "Lang [aː] (Abend) oder kurz [a] (Apfel)",
+                "Türkçe \"a\" sesine çok benzer. Uzun veya kısa telaffuz edilebilir.": "Sehr ähnlich wie das türkische „a“. Es kann lang oder kurz sein.",
+                "Başta ve ortada [b]; hece/kelime sonunda ötümsüzleşerek [p] (Auslautverhärtung)": "Am Anfang und in der Mitte [b], am Silben- oder Wortende stimmlos [p] (Auslautverhärtung)",
+                "Türkçe \"b\" gibidir. Kelime sonunda ise (ör. ab, lieb) hafifçe \"p\" gibi duyulur.": "Wie das türkische „b“. Am Wortende (z. B. ab, lieb) klingt es wie „p“.",
+                "Alıntı kelimelerde /k/ (Computer, Café), /tʃ/ (Cello -> çello) veya /ts/ (Cent)": "In Fremdwörtern /k/ (Computer, Café), /tʃ/ (Cello) oder /ts/ (Cent)",
+                "Almanca öz kelimelerde tek başına nadirdir; çoğunlukla ch, ck, sch içinde bulunur. Alıntı kelimelerde Computer'da /k/, Cello'da \"ç\" (/tʃ/), Cent'te \"ts\" okunur.": "Allein kommt das C in deutschen Wörtern selten vor, meist steht es in ch, ck oder sch. In Fremdwörtern klingt es wie /k/ (Computer), „tsch“ (Cello) oder „ts“ (Cent).",
+                "Başta ve ortada [d]; kelime sonunda ötümsüzleşerek [t]": "Am Anfang und in der Mitte [d], am Wortende stimmlos [t]",
+                "Türkçe \"d\" gibidir. Kelime sonunda (ör. Lied [liːt], Bad [baːt]) \"t\" olarak okunur.": "Wie das türkische „d“. Am Wortende (z. B. Lied [liːt], Bad [baːt]) klingt es wie „t“.",
+                "Kapalı uzun [eː], açık kısa [ɛ], son hecede gevşek [ə] (Schwa)": "Lang und geschlossen [eː], kurz und offen [ɛ], in unbetonten Endungen [ə] (Schwa)",
+                "Türkçe \"e\" gibidir. Kelime sonlarındaki vurgusuz hecelerde (ör. Name) kısa ve yumuşak (schwa) okunur.": "Ähnlich wie das türkische „e“. In unbetonten Endungen (z. B. Name) ist es kurz und schwach (Schwa).",
+                "Türkçe \"f\" sesi gibidir.": "Wie das türkische „f“.",
+                "Başta ve ortada [ɡ]; kelime sonunda ötümsüzleşerek [k] (Tag [taːk]); -ig ekinde [ɪç]": "Am Anfang und in der Mitte [ɡ], am Wortende stimmlos [k] (Tag [taːk]), in der Endung -ig [ɪç]",
+                "Türkçe \"g\" gibidir. Kelime sonunda \"k\" sesine dönüşür (Tag -> taak). -ig sonunda ise \"ihş\" / [ɪç] gibi okunur (richtig).": "Wie das türkische „g“. Am Wortende klingt es wie „k“ (Tag). Die Endung -ig klingt wie „ich“ [ɪç] (richtig).",
+                "Kelime başında [h]; ünlüden sonra ise okunmaz, önceki ünlüyü uzatır (Dehnungs-h)": "Am Wortanfang [h], nach einem Vokal stumm: Es macht den Vokal lang (Dehnungs-h)",
+                "Kelime başında normal \"h\" okunur (Haus). Ünlüden sonra geldiğinde okunmaz, ünlüyü uzatır (sehen [zeːən], Bahn [baːn]).": "Am Wortanfang hört man das „h“ (Haus). Nach einem Vokal ist es stumm und macht ihn lang (sehen [zeːən], Bahn [baːn]).",
+                "Uzun [iː] (Igel) veya kısa [ɪ] (Insel)": "Lang [iː] (Igel) oder kurz [ɪ] (Insel)",
+                "Harfin Almanca adı uzun \"İ\"dir [iː]. Almancada noktasız \"ı\" sesi yoktur; her zaman \"i\" olarak okunur.": "Der Buchstabe heißt „I“ [iː]. Das türkische „ı“ ohne Punkt gibt es im Deutschen nicht, man spricht immer „i“.",
+                "Almanca kelimelerde Türkçe /j/ (y) sesi; alıntı kelimelerde /ʒ/ (Journalist)": "In deutschen Wörtern /j/, in Fremdwörtern auch /ʒ/ (Journalist)",
+                "⚠️ Almanca öz kelimelerde Türkçe \"y\" gibi okunur (Jacke -> yake, Junge -> yunge).": "⚠️ In deutschen Wörtern klingt es wie das türkische „y“ (Jacke, Junge).",
+                "Türkçe \"k\" sesi gibidir.": "Wie das türkische „k“.",
+                "Türkçe \"l\" sesi gibidir; dil damağa değerek berrak çıkarılır.": "Wie das türkische „l“, hell gesprochen mit der Zunge am Gaumen.",
+                "Türkçe \"m\" sesi gibidir.": "Wie das türkische „m“.",
+                "Türkçe \"n\" sesi gibidir.": "Wie das türkische „n“.",
+                "Uzun kapalı [oː] veya kısa açık [ɔ]": "Lang und geschlossen [oː] oder kurz und offen [ɔ]",
+                "Türkçe \"o\" gibidir.": "Wie das türkische „o“.",
+                "Türkçe \"p\" gibidir.": "Wie das türkische „p“.",
+                "Neredeyse daima \"qu\" olarak yazılır ve [kv] (kv) okunur": "Steht fast immer als „qu“ und klingt wie [kv]",
+                "Her zaman \"u\" ile birlikte \"qu\" biçiminde gelir ve \"kv\" olarak okunur (Qualle -> kvale, Quelle -> kvele).": "Steht zusammen mit „u“ als „qu“ und klingt wie „kw“ (Qualle, Quelle).",
+                "Hece başında boğazdan [ʁ]; hece sonunda ünlüleşerek [ɐ] (vokalisiertes r)": "Am Silbenanfang im Rachen [ʁ], am Silbenende wie ein Vokal [ɐ] (vokalisiertes r)",
+                "Kelime başında küçük dil titreşimiyle boğazdan çıkar. Hece/kelime sonunda (ör. Mutter [ˈmʊtɐ], Uhr [uːɐ]) ise hafif bir \"a\" sesine dönüşür.": "Am Wortanfang entsteht es hinten im Rachen. Am Silben- oder Wortende (z. B. Mutter [ˈmʊtɐ], Uhr [uːɐ]) klingt es wie ein schwaches „a“.",
+                "Ünlüden önce [z] (Sonne); ünlüden sonra ve sonda [s] (Bus); p/t öncesinde [ʃ] (Sport, Stadt)": "Vor einem Vokal [z] (Sonne), am Ende [s] (Bus), am Wortanfang vor p und t [ʃ] (Sport, Stadt)",
+                "Kelime başında ünlüden önce Türkçe \"z\" gibi (Sonne -> zone); kelime sonunda \"s\" gibi (Haus); sp ve st başında ise \"ş\" gibi okunur (Sport -> şport).": "Am Wortanfang vor einem Vokal wie das türkische „z“ (Sonne), am Wortende wie „s“ (Haus), in sp und st am Anfang wie „sch“ (Sport).",
+                "Türkçe \"t\" sesi gibidir.": "Wie das türkische „t“.",
+                "Uzun [uː] veya kısa [ʊ]": "Lang [uː] oder kurz [ʊ]",
+                "Türkçe \"u\" sesi gibidir.": "Wie das türkische „u“.",
+                "Almanca öz kelimelerde [f]; alıntı kelimelerde [v] (Vase, Verb)": "In deutschen Wörtern [f], in Fremdwörtern [v] (Vase, Verb)",
+                "⚠️ Almanca kökenli kelimelerde Türkçe \"f\" okunur (Vogel -> fogel, viel -> fiil). Alıntı kelimelerde ise \"v\" okunur (Vase).": "⚠️ In deutschen Wörtern klingt es wie „f“ (Vogel, viel). In Fremdwörtern klingt es wie das türkische „v“ (Vase).",
+                "⚠️ Türkçe \"v\" sesi ile birebir örtüşür (Wasser -> vaser, Welt -> velt).": "⚠️ Klingt wie das türkische „v“ (Wasser, Welt).",
+                "Türkçe \"ks\" sesini verir (Xylophon, Taxi).": "Klingt wie „ks“ (Xylophon, Taxi).",
+                "Kelimelerde /yː/ (Typ), /ʏ/ (Rhythmus), /j/ (Yoga, Yacht) veya /i/ (Baby)": "In Wörtern /yː/ (Typ), /ʏ/ (Rhythmus), /j/ (Yoga, Yacht) oder /i/ (Baby)",
+                "Almanca adı Ypsilon'dur. Kelime içinde Typ'te \"ü\", Yoga'da \"y\", Baby'de ise \"i\" gibi okunabilir.": "Der Buchstabe heißt Ypsilon. Im Wort klingt er wie „ü“ (Typ), „j“ (Yoga) oder „i“ (Baby).",
+                "[ts] (t ve s birleşik sesi)": "[ts] (t und s zusammen)",
+                "⚠️ DİKKAT: Almancada Z her zaman birleşik \"ts\" sesiyle okunur (Zug -> tsuk, Zebra -> tsebra).": "⚠️ ACHTUNG: Das deutsche Z klingt wie „ts“ (Zug, Zebra), nicht wie das türkische „z“.",
+                "Açık uzun [ɛː] (Käse) veya kısa [ɛ] (Äpfel)": "Lang und offen [ɛː] (Käse) oder kurz [ɛ] (Äpfel)",
+                "Umlaut harfidir. Türkçe açık \"e\" sesi gibidir (Käse -> keeze, Apfel -> çoğulu Äpfel).": "Ein Umlaut. Klingt wie das offene türkische „e“ (Käse; Apfel, Plural: Äpfel).",
+                "Uzun [øː] (Öl) veya kısa [œ] (öffnen)": "Lang [øː] (Öl) oder kurz [œ] (öffnen)",
+                "Umlaut harfidir. Türkçe \"ö\" sesi ile birebir aynıdır.": "Ein Umlaut. Klingt wie das türkische „ö“.",
+                "Uzun [yː] (Übung) veya kısa [ʏ] (fünf)": "Lang [yː] (Übung) oder kurz [ʏ] (fünf)",
+                "Umlaut harfidir. Türkçe \"ü\" sesi ile birebir aynıdır.": "Ein Umlaut. Klingt wie das türkische „ü“.",
+                "Ötümsüz /s/ sesi [s]": "Stimmloses [s]",
+                "Özel bir karakterdir (Umlaut değildir). 2017'den beri resmî büyük harfi \"ẞ\" vardır. Ötümsüz /s/ sesini verir. Kural: Uzun ünlü veya çift ünlüden sonra \"ß\" yazılır (Straße, Maße, Fuß); kısa ünlüden sonra ise \"ss\" yazılır (Masse, Fluss).": "Ein eigener Buchstabe, kein Umlaut. Seit 2017 gibt es offiziell auch das große „ẞ“. Es klingt wie ein stimmloses „s“. Regel: Nach langem Vokal oder Doppellaut schreibt man „ß“ (Straße, Maße, Fuß), nach kurzem Vokal „ss“ (Masse, Fluss).",
+                "Ay [aɪ̯]": "wie türkisch „ay“ [aɪ̯]",
+                "\"EI\" harf çifti Türkçedeki \"ay\" sesine benzer biçimde okunur.": "„EI“ klingt ähnlich wie das türkische „ay“.",
+                "Uzun İ [iː]": "langes I [iː]",
+                "\"IE\" birleşimi uzun \"i\" [iː] olarak okunur. Lied örneğinde sondaki \"d\", kelime sonu ötümsüzleşmesi (Auslautverhärtung) nedeniyle \"t\" [liːt] olarak telaffuz edilir.": "„IE“ ist ein langes „i“ [iː]. In „Lied“ klingt das „d“ am Ende wie „t“ [liːt], das nennt man Auslautverhärtung.",
+                "Oy [ɔɪ̯]": "wie türkisch „oy“ [ɔɪ̯]",
+                "\"EU\" ve \"ÄU\" birleşimleri Türkçedeki \"oy\" sesine çok yakın biçimde telaffuz edilir (Häuser, Eule).": "„EU“ und „ÄU“ klingen fast wie das türkische „oy“ (Häuser, Eule).",
+                "\"AU\" birleşimi akıcı bir \"au\" çift ünlüsüdür (Auto [ˈaʊ̯to], Baum [baʊ̯m]).": "„AU“ ist ein Doppellaut, a und u gehen ineinander über (Auto [ˈaʊ̯to], Baum [baʊ̯m]).",
+                "Au / Av [aʊ̯]": "Au [aʊ̯]",
+                "Ş [ʃ]": "wie türkisch „ş“ [ʃ]",
+                "\"SCH\" üç harfi birlikte Türkçe \"ş\" [ʃ] sesini verir.": "Die drei Buchstaben „SCH“ klingen zusammen wie das türkische „ş“ [ʃ].",
+                "Ç [tʃ]": "wie türkisch „ç“ [tʃ]",
+                "\"TSCH\" harf grubu Türkçe \"ç\" [tʃ] sesine son derece yakındır.": "„TSCH“ klingt fast wie das türkische „ç“ [tʃ].",
+                "[ç] veya [x]": "[ç] oder [x]",
+                "e, i, ä, ö, ü sonrasında ince damak sesi [ç] (Ich-Laut - fısıltılı bir hş benzeri) çıkar. a, o, u, au sonrasında ise boğazdan hırıltılı [x] (Ach-Laut) okunur. Türkçedeki \"ç\" harfi ile karıştırılmamalıdır.": "Nach e, i, ä, ö, ü spricht man [ç] (Ich-Laut), weich und vorn am Gaumen. Nach a, o, u, au spricht man [x] (Ach-Laut), rau und hinten im Rachen. Das Zeichen [ç] hat nichts mit dem türkischen „ç“ zu tun.",
+                "Şp [ʃp] / Şt [ʃt]": "Schp [ʃp] / Scht [ʃt]",
+                "Kök veya kelime başında \"SP\" -> \"ŞP\", \"ST\" -> \"ŞT\" olarak telaffuz edilir.": "Am Anfang eines Wortes oder Wortstamms klingt „SP“ wie „schp“ und „ST“ wie „scht“.",
+                "K [k] (kısa ünlü ardında)": "K [k] (nach kurzem Vokal)",
+                "\"CK\", kendisinden önce gelen ünlünün kısa olduğunu gösterir ve net bir /k/ sesi verir (Backen, Socke).": "„CK“ zeigt, dass der Vokal davor kurz ist, und klingt wie ein klares /k/ (backen, Socke).",
+                "Ünlü": "Vokal",
+                "Ünlü Uzunluğu (Vokallänge):": "Vokallänge:",
+                "Uzun vs Kısa Ünlü": "lang oder kurz",
+                "bieten [ˈbiːtn̩] (sunmak) vs bitten [ˈbɪtn̩] (rica etmek)": "bieten [ˈbiːtn̩] (sunmak) / bitten [ˈbɪtn̩] (rica etmek)",
+                "(Anlam ayırt edici uzunluk)": "(die Länge ändert die Bedeutung)",
+                "Almancada çift ünsüzden önceki ünlüler genellikle kısa (bitten), tek ünsüz veya \"h\" önündeki ünlüler ise uzun okunur (bieten, Bahn). Bu fark kelimenin anlamını doğrudan değiştirir.": "Vor einem doppelten Konsonanten ist der Vokal meist kurz (bitten), vor einem einzelnen Konsonanten oder „h“ lang (bieten, Bahn). Der Unterschied kann die Bedeutung ändern.",
+                "Sonda b->p, d->t, g->k": "am Ende b → p, d → t, g → k",
+                "(Kelime sonu ötümsüzleşmesi)": "(stimmlos am Wortende)",
+                "Almancada kelime veya hece sonuna gelen b, d, g harfleri ötümsüzleşerek sırasıyla p, t, k seslerine dönüşür.": "Am Wort- oder Silbenende werden b, d und g stimmlos und klingen wie p, t und k.",
+                "Kısa ünlüden sonra gelen \"tz\" birleşimi, sert ve berrak bir \"ts\" sesi verir.": "Nach einem kurzen Vokal klingt „tz“ wie ein scharfes „ts“.",
+                "İlk Harf": "Erster Buchstabe",
+                "İlk harfini öğrendin": "Du hast deinen ersten Buchstaben gelernt",
+                "Almanca Dostu": "Freund der deutschen Sprache",
+                "10 Harf tamamlandı": "10 Buchstaben geschafft",
+                "Özel Harfler Uzmanı": "Profi für Sonderbuchstaben",
+                "Ä, Ö, Ü, ß harflerini öğrendin": "Du hast Ä, Ö, Ü und ß gelernt",
+                "Alfabe Şampiyonu": "Alphabet Champion",
+                "Tüm harfleri tamamladın": "Du hast alle Buchstaben geschafft",
+                "Duyduğunuz Almanca Harf Adı Hangisi?": "Welchen Buchstaben hörst du?",
+                "Harf adını tekrar dinle": "Name noch einmal hören",
+                "Harf adını tekrar dinlemek için butona dokunun.": "Tippe auf den Knopf, um den Namen noch einmal zu hören.",
+                "Seçenekler": "Antworten",
+                "Yeni soru: Harf adını dinleyin.": "Neue Frage: Hör dir den Namen an.",
+                "Kelime Tamamlama": "Wort ergänzen",
+                "Kelimenin Başlangıç Harfini Seçin": "Mit welchem Buchstaben beginnt das Wort?",
+                "Harf Seçenekleri": "Buchstaben zur Auswahl",
+                "Eşleştirme Oyunu": "Zuordnen",
+                "Harfleri Okunuş Adlarıyla Eşleştirin": "Welcher Name gehört zu welchem Buchstaben?",
+                "Harfler": "Buchstaben",
+                "Harf Adları": "Namen der Buchstaben",
+                "Eşleştirme oyunu başladı. Sol sütundan bir harf ve sağ sütundan adını seçin.": "Das Spiel beginnt. Wähle links einen Buchstaben und rechts seinen Namen.",
+                "Doğru eşleşme!": "Richtig zugeordnet!",
+                "Tebrikler! Tüm eşleştirmeleri doğru tamamladınız!": "Super! Du hast alles richtig zugeordnet!",
+                "Eşleşmedi. Tekrar deneyin.": "Das passt nicht. Versuch es noch einmal.",
+                "Kartları Çevirin ve Eşleşenleri Bulun": "Dreh die Karten um und finde die Paare",
+                "Hafıza Kartları Alanı": "Memorykarten",
+                "Hafıza oyunu başladı. 8 adet kapalı kart bulunuyor.": "Das Memory beginnt. 8 Karten liegen verdeckt.",
+                "Tebrikler! Eşleşme bulundu.": "Super! Ein Paar gefunden.",
+                "Mükemmel! Tüm hafıza kartlarını buldunuz!": "Perfekt! Du hast alle Paare gefunden!",
+                "Eşleşmedi. Kartlar kapanıyor.": "Kein Paar. Die Karten werden wieder umgedreht.",
+                "Sonraki soruya geç": "Zur nächsten Frage",
+                "Sonraki Soru": "Nächste Frage",
+                "Karanlık tema etkinleştirildi.": "Dunkles Design ist an.",
+                "Aydınlık tema etkinleştirildi.": "Helles Design ist an.",
+                "İlerlemeniz başarıyla sıfırlandı.": "Dein Fortschritt ist zurückgesetzt.",
+                "Tüm öğrenme ilerlemeniz ve XP sıfırlanacak. Emin misiniz?": "Dein ganzer Fortschritt und deine XP werden gelöscht. Bist du sicher?",
+                "Tarayıcınız ses sentezini desteklemiyor.": "Dein Browser unterstützt keine Sprachausgabe.",
+            },
+        };
+        // For text with numbers or names in it. "$1" is copied, "{1}" is translated.
+        const PATTERNS = {
+            de: [
+                [/^1 Gün$/, "1 Tag"],
+                [/^(\d+) Gün$/, "$1 Tage"],
+                [/^(\d+\/\d+) Öğrenildi$/, "$1 gelernt"],
+                [/^Tecrübe puanı: (\d+) XP$/, "Erfahrungspunkte: $1 XP"],
+                [/^Günlük seri: (\d+) Gün$/, "Tage in Folge: $1"],
+                [/^Ses hızını değiştir\. Şu anki hız: (.+)$/, "Tempo ändern. Jetzt: $1"],
+                [/^Ses hızı (.+) olarak ayarlandı\.$/, "Das Tempo ist jetzt $1."],
+                [/^"(.+)" (\[.+\])$/, "\"{1}\" $2"],
+                [/^Anlamı: (.+)$/, "Türkisch: $1"],
+                [/^(\S+) (\S+) harfinin ayrıntılarını aç\. Harf adı: (.+)\. Durum: Öğrenildi\.$/, "Mehr über $1 $2. Name: {3}. Gelernt."],
+                [/^(\S+) (\S+) harfinin ayrıntılarını aç\. Harf adı: (.+)\.$/, "Mehr über $1 $2. Name: {3}."],
+                [/^(\S+) harfinin adını dinle$/, "Namen von $1 anhören"],
+                [/^(\S+) harfinin adı okundu: (.+)$/, "$1 heißt {2}"],
+                [/^(.+) örneğini dinle$/, "Beispiel $1 anhören"],
+                [/^(.+) kelimesini dinle$/, "Wort $1 anhören"],
+                [/^(\S+) harfi ayrıntı penceresi açıldı\.$/, "Fenster zu $1 geöffnet."],
+                [/^(\S+) harfi öğrenildi olarak işaretlenmiş\. İşareti kaldırmak için tıklayın\.$/, "$1 ist als gelernt markiert. Klicke, um die Markierung zu entfernen."],
+                [/^(\S+) harfini öğrendim olarak işaretle$/, "$1 als gelernt markieren"],
+                [/^(\S+) harfi öğrenilenlerden çıkarıldı\.$/, "$1 ist nicht mehr als gelernt markiert."],
+                [/^(\S+) harfi öğrenildi! 10 XP kazandınız\.$/, "$1 gelernt! Du bekommst 10 XP."],
+                [/^(\S+) harfi yeniden öğrenildi olarak işaretlendi\.$/, "$1 ist wieder als gelernt markiert."],
+                [/^Eşleşti: (.+)$/, "Paar gefunden: {1}"],
+                [/^Açık kart: (.+)$/, "Offene Karte: {1}"],
+                [/^Açıldı: (.+)$/, "Aufgedeckt: {1}"],
+                [/^Harf adı: (.+)$/, "Name: {1}"],
+                [/^(\S+) (\S+) seçeneği$/, "Antwort $1 $2"],
+                [/^(\S+) (\S+) harfi$/, "Buchstabe $1 $2"],
+                [/^(\S+) harfi$/, "Buchstabe $1"],
+                [/^(\S+) kelimesi$/, "Wort $1"],
+                [/^Tebrikler! Doğru Harf: (\S+) \(Harf adı: "(.+)" (\[.+\])\)$/, "Richtig! Der Buchstabe ist $1 (Name: „{2}“ $3)"],
+                [/^Yanlış cevap\. Doğru Harf: (\S+) \(Harf adı: "(.+)" (\[.+\])\)$/, "Leider nicht. Der Buchstabe ist $1 (Name: „{2}“ $3)"],
+                [/^Harika! (.+)$/, "Super! $1"],
+                [/^Doğru cevap: (.+)$/, "Leider nicht. Richtig ist $1"],
+                [/^Yeni soru: (.+) anlamına gelen kelimenin eksik harfini bulun\.$/, "Neue Frage: Welcher Buchstabe fehlt? Türkische Bedeutung: $1."],
+                [/^Kapalı kart (\d)$/, "Verdeckte Karte $1"],
+            ],
+        };
+        const sourceText = new WeakMap();
+        const shownText = new WeakMap();
+        const ATTRIBUTES = ['placeholder', 'title', 'aria-label'];
+        const attributes = new WeakMap();
+        let uiLang = BASE_LANG;
+
+        function translate(text) {
+            const key = text.trim().replace(/\s+/g, ' ');
+            if (uiLang === BASE_LANG || !key) return text;
+            let result = TRANSLATIONS[uiLang][key];
+            if (result === undefined) {
+                const rule = PATTERNS[uiLang].find(([pattern]) => pattern.test(key));
+                if (!rule) return text;
+                const groups = key.match(rule[0]);
+                result = rule[1].replace(/\$(\d)/g, (_, n) => groups[n]).replace(/\{(\d)\}/g, (_, n) => translate(groups[n]));
+            }
+            const lead = /^[.,:)]/.test(result) ? '' : text.match(/^\s*/)[0];
+            return lead + result + text.match(/\s*$/)[0];
+        }
+
+        function translateText(node) {
+            if (['SCRIPT', 'STYLE', 'TEXTAREA'].includes(node.parentNode?.nodeName)) return;
+            // Text that the app changed itself becomes the new source.
+            if (node.nodeValue !== shownText.get(node)) sourceText.set(node, node.nodeValue);
+            const text = translate(sourceText.get(node));
+            shownText.set(node, text);
+            if (node.nodeValue !== text) node.nodeValue = text;
+        }
+
+        function translateAttributes(element) {
+            const known = attributes.get(element) || {};
+            attributes.set(element, known);
+            for (const name of ATTRIBUTES) {
+                const current = element.getAttribute(name);
+                if (current === null) continue;
+                if (current !== known[name]?.shown) known[name] = { source: current };
+                known[name].shown = translate(known[name].source);
+                if (current !== known[name].shown) element.setAttribute(name, known[name].shown);
+            }
+        }
+
+        function translateTree(root) {
+            if (root.nodeType === Node.TEXT_NODE) return translateText(root);
+            if (root.nodeType !== Node.ELEMENT_NODE) return;
+            translateAttributes(root);
+            root.querySelectorAll('[placeholder], [title], [aria-label]').forEach(translateAttributes);
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) translateText(walker.currentNode);
+        }
+
+        const pageTitle = document.title;
+        function setLanguage(lang) {
+            uiLang = lang;
+            try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* storage blocked */ }
+            document.documentElement.lang = lang;
+            document.title = translate(pageTitle);
+            document.querySelectorAll('.lang-switch button').forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
+            });
+            translateTree(document.body);
+        }
+
+        function initLanguage() {
+            let saved = null;
+            try { saved = localStorage.getItem(LANG_KEY); } catch (e) { /* storage blocked */ }
+            const known = [BASE_LANG, ...Object.keys(TRANSLATIONS)];
+            const browser = navigator.language.slice(0, 2).toLowerCase();
+            document.querySelectorAll('.lang-switch button').forEach(button => {
+                button.addEventListener('click', () => setLanguage(button.dataset.lang));
+            });
+            setLanguage([saved, browser, 'de'].find(lang => known.includes(lang)));
+            new MutationObserver(changes => changes.forEach(change => {
+                if (change.type === 'characterData') translateText(change.target);
+                else if (change.type === 'attributes') translateAttributes(change.target);
+                else change.addedNodes.forEach(translateTree);
+            })).observe(document.body, { childList: true, characterData: true, subtree: true, attributeFilter: ATTRIBUTES });
+        }
+
         /**
          * Comprehensive German Alphabet & Linguistic Dataset
          * Explicit separation of letter name, IPA, and word sounds with authentic German examples.
@@ -731,7 +1051,7 @@
             },
             {
                 combo: 'TSCH', sound: 'Ç [tʃ]', ipa: '[tʃ]',
-                example: 'Deutsch', fullWord: 'Deutsch [dɔɪ̯tʃ]', meaning: 'Almanca / Tschüss (Hoşça kal)',
+                example: 'Deutsch', fullWord: 'Deutsch [dɔɪ̯tʃ]', meaning: 'Almanca',
                 desc: '"TSCH" harf grubu Türkçe "ç" [tʃ] sesine son derece yakındır.'
             },
             {
@@ -755,7 +1075,7 @@
                 desc: 'Almancada çift ünsüzden önceki ünlüler genellikle kısa (bitten), tek ünsüz veya "h" önündeki ünlüler ise uzun okunur (bieten, Bahn). Bu fark kelimenin anlamını doğrudan değiştirir.'
             },
             {
-                combo: 'Auslautverhärtung', sound: 'Sonda b->p, d->t, g->k', ipa: '[p], [t], [k]',
+                combo: 'Auslautverhärtung', badge: 'b→p', sound: 'Sonda b->p, d->t, g->k', ipa: '[p], [t], [k]',
                 example: 'lieb / Lied / Tag', fullWord: 'lieb [liːp] / Lied [liːt] / Tag [taːk]', meaning: 'Kelime sonu ötümsüzleşmesi',
                 desc: 'Almancada kelime veya hece sonuna gelen b, d, g harfleri ötümsüzleşerek sırasıyla p, t, k seslerine dönüşür.'
             },
@@ -1021,7 +1341,7 @@
                 card.className = 'glass-card p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-start gap-3.5';
                 card.innerHTML = `
                     <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-black text-sm sm:text-base flex items-center justify-center shrink-0 shadow-md" aria-hidden="true">
-                        ${rule.combo.split(' ')[0]}
+                        ${rule.badge || rule.combo.split(' ')[0]}
                     </div>
                     <div class="flex-1 space-y-1.5">
                         <div class="flex items-center justify-between">
@@ -1733,7 +2053,7 @@
         }
 
         function resetUserProgress() {
-            if (confirm("Tüm öğrenme ilerlemeniz ve XP sıfırlanacak. Emin misiniz?")) {
+            if (confirm(translate("Tüm öğrenme ilerlemeniz ve XP sıfırlanacak. Emin misiniz?"))) {
                 try {
                     localStorage.removeItem('deutsch_learned_v1');
                     localStorage.removeItem('deutsch_rewarded_v1');
@@ -1756,6 +2076,7 @@
 
         // Window Init
         window.addEventListener('DOMContentLoaded', () => {
+            initLanguage();
             initUserState();
             renderAlphabetGrid();
             renderRulesTab();

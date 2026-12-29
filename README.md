@@ -1,6 +1,6 @@
 # DeutschABC
 
-An interactive German alphabet for Turkish speakers, with pronunciation, sound rules and exercises. The interface is in Turkish.
+An interactive German alphabet for Turkish speakers, with pronunciation, sound rules and exercises. The interface is available in Turkish and German. The meanings of the words stay in Turkish.
 
 **Live demo:** https://almancaalfabe.netlify.app
 
