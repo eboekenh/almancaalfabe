@@ -680,6 +680,7 @@
                 "Aydınlık tema etkinleştirildi.": "Helles Design ist an.",
                 "İlerlemeniz başarıyla sıfırlandı.": "Dein Fortschritt ist zurückgesetzt.",
                 "Tüm öğrenme ilerlemeniz ve XP sıfırlanacak. Emin misiniz?": "Dein ganzer Fortschritt und deine XP werden gelöscht. Bist du sicher?",
+                "Cihazınızda Almanca ses yok. Ayarlardan Almanca sesi ekleyip sayfayı yenileyin.": "Auf deinem Gerät fehlt eine deutsche Stimme. Füge sie in den Einstellungen hinzu und lade die Seite neu.",
                 "Tarayıcınız ses sentezini desteklemiyor.": "Dein Browser unterstützt keine Sprachausgabe.",
             },
         };
@@ -1192,11 +1193,41 @@
         }
 
         /* Web Speech API German TTS Engine with Fallback Handling */
+        function findGermanVoice(voices) {
+            const german = voices.filter(v => /^de([-_]|$)/i.test(v.lang));
+            return german.find(v => /^de[-_]DE/i.test(v.lang)) || german[0] || null;
+        }
+
+        let noticeTimer = null;
+        function showNotice(message) {
+            document.getElementById('notice')?.remove();
+            const el = document.createElement('div');
+            el.id = 'notice';
+            el.setAttribute('role', 'alert');
+            el.className = 'fixed left-4 right-4 bottom-20 z-50 mx-auto max-w-sm p-3 rounded-2xl bg-slate-800 text-white text-sm font-semibold text-center shadow-xl';
+            el.textContent = message;
+            // An open dialog covers the rest of the page.
+            (document.querySelector('dialog[open]') || document.body).appendChild(el);
+            clearTimeout(noticeTimer);
+            noticeTimer = setTimeout(() => el.remove(), 7000);
+        }
+
+        // Some browsers load the voice list late.
+        let pendingSpeech = null;
         function speakGermanText(text, rate = null) {
             if (!('speechSynthesis' in window)) {
-                announceToScreenReader('Tarayıcınız ses sentezini desteklemiyor.');
+                showNotice('Tarayıcınız ses sentezini desteklemiyor.');
                 return;
             }
+            clearTimeout(pendingSpeech);
+            if (window.speechSynthesis.getVoices().length > 0) {
+                speakNow(text, rate);
+            } else {
+                pendingSpeech = setTimeout(() => speakNow(text, rate), 600);
+            }
+        }
+
+        function speakNow(text, rate) {
 
             try {
                 window.speechSynthesis.cancel(); // Prevent audio overlapping
@@ -1206,12 +1237,15 @@
                 utterance.rate = rate !== null ? rate : appState.audioSpeed;
                 utterance.pitch = 1.0;
 
-                // Prefer high quality de-DE voice
+                // Without a German voice the browser would read the text with
+                // its default voice, often an English one. Say so instead.
                 const voices = window.speechSynthesis.getVoices();
-                if (voices && voices.length > 0) {
-                    const deVoice = voices.find(v => v.lang.startsWith('de') || v.lang.includes('DE'));
-                    if (deVoice) utterance.voice = deVoice;
+                const germanVoice = findGermanVoice(voices);
+                if (voices.length > 0 && !germanVoice) {
+                    showNotice('Cihazınızda Almanca ses yok. Ayarlardan Almanca sesi ekleyip sayfayı yenileyin.');
+                    return;
                 }
+                if (germanVoice) utterance.voice = germanVoice;
 
                 utterance.onerror = (e) => {
                     console.warn('Speech synthesis error:', e);

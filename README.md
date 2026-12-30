@@ -18,7 +18,7 @@ Turkish and German share most letters but not the sounds. DeutschABC explains ea
 
 ## Limits
 
-- Audio uses the voice of the browser, so it sounds different from device to device.
+- Audio uses the voice of the browser, so it sounds different from device to device. If the device lists voices but no German one, the app shows a message instead of playing an English voice.
 - Progress is stored in one browser (`localStorage`).
 - There are no automated tests in this repository yet.
 
