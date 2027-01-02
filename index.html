@@ -488,6 +488,8 @@
         </div>
     </nav>
 
+    <script src="audio/list.js"></script>
+    <script src="german-voice.js"></script>
     <script>
         // --- Interface language ---
         // The Turkish text on the page is the key. Text without an entry stays
@@ -683,7 +685,6 @@
                 "İlerlemeniz başarıyla sıfırlandı.": "Dein Fortschritt ist zurückgesetzt.",
                 "Tüm öğrenme ilerlemeniz ve XP sıfırlanacak. Emin misiniz?": "Dein ganzer Fortschritt und deine XP werden gelöscht. Bist du sicher?",
                 "Cihazınızda Almanca ses yok. Ayarlardan Almanca sesi ekleyip sayfayı yenileyin.": "Auf deinem Gerät fehlt eine deutsche Stimme. Füge sie in den Einstellungen hinzu und lade die Seite neu.",
-                "Tarayıcınız ses sentezini desteklemiyor.": "Dein Browser unterstützt keine Sprachausgabe.",
             },
         };
         // For text with numbers or names in it. "$1" is copied, "{1}" is translated.
@@ -1194,12 +1195,7 @@
             Storage.set('deutsch_correct_q_v1', appState.correctAnswers.toString());
         }
 
-        /* Web Speech API German TTS Engine with Fallback Handling */
-        function findGermanVoice(voices) {
-            const german = voices.filter(v => /^de([-_]|$)/i.test(v.lang));
-            return german.find(v => /^de[-_]DE/i.test(v.lang)) || german[0] || null;
-        }
-
+        /* German speech: recorded files, see german-voice.js */
         let noticeTimer = null;
         function showNotice(message) {
             document.getElementById('notice')?.remove();
@@ -1214,49 +1210,12 @@
             noticeTimer = setTimeout(() => el.remove(), 7000);
         }
 
-        // Some browsers load the voice list late.
-        let pendingSpeech = null;
+        // text: one word or several that are spoken one after the other
         function speakGermanText(text, rate = null) {
-            if (!('speechSynthesis' in window)) {
-                showNotice('Tarayıcınız ses sentezini desteklemiyor.');
-                return;
-            }
-            clearTimeout(pendingSpeech);
-            if (window.speechSynthesis.getVoices().length > 0) {
-                speakNow(text, rate);
-            } else {
-                pendingSpeech = setTimeout(() => speakNow(text, rate), 600);
-            }
-        }
-
-        function speakNow(text, rate) {
-
-            try {
-                window.speechSynthesis.cancel(); // Prevent audio overlapping
-
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'de-DE';
-                utterance.rate = rate !== null ? rate : appState.audioSpeed;
-                utterance.pitch = 1.0;
-
-                // Without a German voice the browser would read the text with
-                // its default voice, often an English one. Say so instead.
-                const voices = window.speechSynthesis.getVoices();
-                const germanVoice = findGermanVoice(voices);
-                if (voices.length > 0 && !germanVoice) {
-                    showNotice('Cihazınızda Almanca ses yok. Ayarlardan Almanca sesi ekleyip sayfayı yenileyin.');
-                    return;
-                }
-                if (germanVoice) utterance.voice = germanVoice;
-
-                utterance.onerror = (e) => {
-                    console.warn('Speech synthesis error:', e);
-                };
-
-                window.speechSynthesis.speak(utterance);
-            } catch (err) {
-                console.warn('Speech error:', err);
-            }
+            GermanVoice.say(text, {
+                rate: rate !== null ? rate : appState.audioSpeed,
+                onMissing: () => showNotice('Cihazınızda Almanca ses yok. Ayarlardan Almanca sesi ekleyip sayfayı yenileyin.'),
+            });
         }
 
         /* Web Audio API synthesizer for UI Chimes */
@@ -1384,7 +1343,7 @@
                             <h3 class="font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100">
                                 ${rule.combo}: <span class="text-blue-600 dark:text-blue-400 font-extrabold">${rule.sound}</span>
                             </h3>
-                            <button type="button" onclick="speakGermanText('${rule.example.split(' ')[0]}')" class="p-2 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white transition spring-bounce" aria-label="${rule.example} örneğini dinle">
+                            <button type="button" onclick="speakGermanText('${rule.example}'.split(' / '))" class="p-2 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white transition spring-bounce" aria-label="${rule.example} örneğini dinle">
                                 <i data-lucide="volume-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
                             </button>
                         </div>
